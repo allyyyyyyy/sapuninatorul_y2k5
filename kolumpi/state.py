@@ -61,7 +61,10 @@ SAVE_KEYS: list = (
     list(BS_DEF.keys())
     + ["luna", "dark_mode", "ctrl",
        "q_sel_soap", "q_sel_cut", "q_sel_pack",
-       "mp_choice", "pkg_choice", "safety_days", "work_days"]
+       "mp_choice", "pkg_choice", "safety_days", "work_days",
+       "promo_budget",
+       "dist1_name", "dist1_pct", "dist1_terms",
+       "dist2_enabled", "dist2_name", "dist2_pct", "dist2_terms"]
     + [f"hr_cnt_{k}" for k in HR_BASE]
     + [f"hr_sal_{k}" for k in HR_BASE]
     + [f"hr_bon_{k}" for k in HR_BASE]
@@ -108,6 +111,16 @@ def init_session_state() -> None:
     st.session_state.setdefault("safety_days",     45)
     st.session_state.setdefault("work_days",       21)
     st.session_state.setdefault("save_name_input", "")
+
+    # Distributie & promotie
+    st.session_state.setdefault("promo_budget",    0.0)
+    st.session_state.setdefault("dist1_name",      "Distribuitor 1")
+    st.session_state.setdefault("dist1_pct",       100)
+    st.session_state.setdefault("dist1_terms",     0)
+    st.session_state.setdefault("dist2_enabled",   False)
+    st.session_state.setdefault("dist2_name",      "Distribuitor 2")
+    st.session_state.setdefault("dist2_pct",       0)
+    st.session_state.setdefault("dist2_terms",     0)
 
     # Cantitati productie & preturi (deja au key= in sidebar)
     for p in PRODUCTS:

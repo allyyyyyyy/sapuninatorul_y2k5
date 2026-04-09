@@ -12,6 +12,8 @@ import streamlit as st
 from kolumpi.compute import ComputeCtx
 from kolumpi.constants import BOM_SOAP, BOM_CUT_H, BOM_PACK_H, PRODUCTS, WORKSHOP
 
+_Q_LABEL = ["Economica", "Standard", "Premium"]
+
 
 def render(ctx: ComputeCtx) -> None:
     i = ctx.inputs
@@ -22,32 +24,35 @@ def render(ctx: ComputeCtx) -> None:
     with c_left:
         st.subheader("BOM Efectiv per Unitate")
         bom_tbl = pd.DataFrame({
-            "Element":          ["Sapun (kg/u)", "Ore Cutting/u", "Ore Packaging/u"],
-            "Q1 Baza":          [f"{BOM_SOAP[0]:.2f}",  f"{BOM_CUT_H[0]:.3f}",  f"{BOM_PACK_H[0]:.3f}"],
-            "Q2 Baza":          [f"{BOM_SOAP[1]:.2f}",  f"{BOM_CUT_H[1]:.3f}",  f"{BOM_PACK_H[1]:.3f}"],
-            "Q3 Baza":          [f"{BOM_SOAP[2]:.2f}",  f"{BOM_CUT_H[2]:.3f}",  f"{BOM_PACK_H[2]:.3f}"],
-            "Q ales":           [f"Q{ctx.q_soap+1}", f"Q{ctx.q_cut+1}", f"Q{ctx.q_pack+1}"],
-            "Valoare aleasa":   [f"{BOM_SOAP[ctx.q_soap]:.2f}",   f"{BOM_CUT_H[ctx.q_cut]:.3f}",   f"{BOM_PACK_H[ctx.q_pack]:.3f}"],
-            "Efectiv (cu ctrl)":[f"{ctx.eff_soap:.4f}",f"{ctx.eff_cut_h:.4f}",f"{ctx.eff_pack_h:.4f}"],
+            "Element":           ["Sapun (kg/u)", "Ore Cutting/u", "Ore Packaging/u"],
+            "Q ales":            [f"Q{ctx.q_soap+1} – {_Q_LABEL[ctx.q_soap]}",
+                                  f"Q{ctx.q_cut+1} – {_Q_LABEL[ctx.q_cut]}",
+                                  f"Q{ctx.q_pack+1} – {_Q_LABEL[ctx.q_pack]}"],
+            "Valoare baza":      [f"{BOM_SOAP[ctx.q_soap]:.2f} kg",
+                                  f"{BOM_CUT_H[ctx.q_cut]:.3f} h",
+                                  f"{BOM_PACK_H[ctx.q_pack]:.3f} h"],
+            "Efectiv (cu ctrl)": [f"{ctx.eff_soap:.4f} kg",
+                                  f"{ctx.eff_cut_h:.4f} h",
+                                  f"{ctx.eff_pack_h:.4f} h"],
         })
-        st.dataframe(bom_tbl, use_container_width=True, hide_index=True)
+        st.dataframe(bom_tbl, width='stretch', hide_index=True)
 
         ctrl_tbl = pd.DataFrame({
-            "Parametru": ["Calitate aleasa", "Timp masini", "Consum sapun", "Scor calitate"],
-            "Valoare":   [
-                f"Q{i.q_idx + 1}",
-                f"x{ctx.ctrl_time:.3f}",
-                f"x{ctx.ctrl_mat:.3f}",
-                f"{ctx.q_score:.1f}/100",
+            "Parametru": ["Control aplicat", "Factor timp masini", "Factor consum sapun", "Scor calitate"],
+            "Valoare": [
+                f"{i.ctrl}%",
+                f"×{ctx.ctrl_time:.3f}  (+{(ctx.ctrl_time - 1) * 100:.0f}% ore)",
+                f"×{ctx.ctrl_mat:.3f}  (-{(1 - ctx.ctrl_mat) * 100:.0f}% consum)",
+                f"{ctx.q_score:.1f} / 100",
             ],
-            "Efect": [
-                ["Economica", "Standard", "Premium"][i.q_idx],
-                f"+{(ctx.ctrl_time - 1) * 100:.0f}% fata de baza Q{i.q_idx + 1}",
-                f"-{(1 - ctx.ctrl_mat) * 100:.0f}% fata de baza Q{i.q_idx + 1}",
+            "Status": [
+                "Ridicat" if i.ctrl >= 70 else ("Mediu" if i.ctrl >= 40 else "Scazut"),
+                "Mai lent" if ctx.ctrl_time > 1 else "Baza",
+                "Mai eficient" if ctx.ctrl_mat < 1 else "Baza",
                 "Excelent" if ctx.q_score >= 80 else ("Bun" if ctx.q_score >= 60 else "Acceptabil"),
             ],
         })
-        st.dataframe(ctrl_tbl, use_container_width=True, hide_index=True)
+        st.dataframe(ctrl_tbl, width='stretch', hide_index=True)
 
     with c_right:
         st.subheader("Utilizare Utilaje")
@@ -60,42 +65,43 @@ def render(ctx: ComputeCtx) -> None:
 
         fig_g = make_subplots(rows=1, cols=2, specs=[[{"type": "indicator"}, {"type": "indicator"}]])
         for ci, (lbl, val) in enumerate([
-            (f"Cutting ({WORKSHOP['cutting']['machines']}m)",    ctx.cut_util),
-            (f"Packaging ({WORKSHOP['packaging']['machines']}m)", ctx.pack_util),
+            (f"Cutting ({WORKSHOP['cutting']['machines']} masini)",    ctx.cut_util),
+            (f"Packaging ({WORKSHOP['packaging']['machines']} masini)", ctx.pack_util),
         ]):
             fig_g.add_trace(go.Indicator(
                 mode="gauge+number+delta", value=val,
                 title={"text": lbl, "font": {"size": 12}},
                 delta={"reference": 95},
+                number={"suffix": "%"},
                 gauge={
                     "axis": {"range": [0, 120]},
                     "bar":  {"color": gc(val)},
                     "steps": [
-                        {"range": [0,   80],  "color": "#ecf0f1"},
-                        {"range": [80,  90],  "color": "#ffeaa7"},
-                        {"range": [90,  100], "color": "#d4edda"},
-                        {"range": [100, 120], "color": "#f8d7da"},
+                        {"range": [0,   80],  "color": "rgba(52,152,219,0.15)"},
+                        {"range": [80,  90],  "color": "rgba(243,156,18,0.15)"},
+                        {"range": [90,  100], "color": "rgba(39,174,96,0.15)"},
+                        {"range": [100, 120], "color": "rgba(231,76,60,0.15)"},
                     ],
-                    "threshold": {"line": {"color": "red", "width": 4}, "thickness": 0.75, "value": 100},
+                    "threshold": {"line": {"color": "#e74c3c", "width": 3}, "thickness": 0.75, "value": 100},
                 },
             ), row=1, col=ci + 1)
         fig_g.update_layout(
             height=260, margin=dict(t=20, b=5, l=5, r=5),
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         )
-        st.plotly_chart(fig_g, use_container_width=True)
+        st.plotly_chart(fig_g, width='stretch')
 
         h_df = pd.DataFrame({
-            "Atelier":     ["Cutting", "Packaging"],
+            "Atelier":      ["Cutting", "Packaging"],
             "Ore Folosite": [f"{ctx.total_cut_h:,.1f}h",  f"{ctx.total_pack_h:,.1f}h"],
             "Disponibil":   [f"{ctx.max_cut_h:,.1f}h",    f"{ctx.max_pack_h:,.1f}h"],
-            "Util. %":      [f"{ctx.cut_util:.2f}%",       f"{ctx.pack_util:.2f}%"],
+            "Util. %":      [f"{ctx.cut_util:.1f}%",       f"{ctx.pack_util:.1f}%"],
             "Status": [
-                "✅ OK" if 90 <= ctx.cut_util  <= 100 else ("⚠ Sub" if ctx.cut_util  < 90 else "🔴 Dep"),
-                "✅ OK" if 90 <= ctx.pack_util <= 100 else ("⚠ Sub" if ctx.pack_util < 90 else "🔴 Dep"),
+                "✅ Optim" if 90 <= ctx.cut_util  <= 100 else ("⚠ Sub 90%" if ctx.cut_util  < 90 else "🔴 Depasit"),
+                "✅ Optim" if 90 <= ctx.pack_util <= 100 else ("⚠ Sub 90%" if ctx.pack_util < 90 else "🔴 Depasit"),
             ],
         })
-        st.dataframe(h_df, use_container_width=True, hide_index=True)
+        st.dataframe(h_df, width='stretch', hide_index=True)
 
     st.subheader("Plan Productie Detaliat")
     prod_rows = []
@@ -103,16 +109,16 @@ def render(ctx: ComputeCtx) -> None:
         has_soap = bom["soap_olive"] or bom["soap_lavender"]
         prod_rows.append({
             "Produs":       p,
-            "Cantitate":    f"{i.prod_qty[p]:,}",
-            "Sapun/u":      f"{ctx.eff_soap:.4f} kg" if has_soap else "-",
-            "Ore Cut/u":    f"{ctx.eff_cut_h:.4f}h",
-            "Ore Pack/u":   f"{ctx.eff_pack_h:.4f}h",
-            "Tot Ore Cut":  f"{i.prod_qty[p] * ctx.eff_cut_h:,.1f}h",
-            "Tot Ore Pack": f"{i.prod_qty[p] * ctx.eff_pack_h:,.1f}h",
+            "Cant. (buc)":  f"{i.prod_qty[p]:,}",
+            "Sapun/u":      f"{ctx.eff_soap:.4f} kg" if has_soap else "—",
+            "Cut/u (h)":    f"{ctx.eff_cut_h:.4f}",
+            "Pack/u (h)":   f"{ctx.eff_pack_h:.4f}",
+            "Ore Cut tot.": f"{i.prod_qty[p] * ctx.eff_cut_h:,.1f}",
+            "Ore Pack tot.":f"{i.prod_qty[p] * ctx.eff_pack_h:,.1f}",
             "Pret (€)":     f"{i.sell_price[p]:.2f}",
             "Revenue (€)":  f"{i.prod_qty[p] * i.sell_price[p]:,.0f}",
         })
-    st.dataframe(pd.DataFrame(prod_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(prod_rows), width='stretch', hide_index=True)
 
     if ctx.cut_util < 90 or ctx.pack_util < 90:
         low = min(

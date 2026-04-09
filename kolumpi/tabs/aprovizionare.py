@@ -30,8 +30,8 @@ def render(ctx: ComputeCtx) -> None:
         st.subheader("Comparatie Furnizori MP")
         mprows = []
         for sup in ["Fragan A", "Fragan B"]:
-            op = SUP_MP[sup]["soap_olive"][i.q_idx]
-            lp = SUP_MP[sup]["soap_lavender"][i.q_idx]
+            op = SUP_MP[sup]["soap_olive"][i.q_soap]
+            lp = SUP_MP[sup]["soap_lavender"][i.q_soap]
             tc = ctx.mat_order["soap_olive"] * op + ctx.mat_order["soap_lavender"] * lp
             mprows.append({
                 "Furnizor":        sup,
@@ -41,7 +41,7 @@ def render(ctx: ComputeCtx) -> None:
                 "Livrare":         "100% imediat" if SUP_MP_DELIV[sup] == 1 else "60%+40% luna viit.",
                 "Ales":            "✅" if sup == ctx.mp_sup else "",
             })
-        st.dataframe(pd.DataFrame(mprows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(mprows), width='stretch', hide_index=True)
         st.info(f"Furnizor selectat: **{ctx.mp_sup}**")
         if ctx.mp_sup == "Fragan B":
             delay = ctx.mp_cost * 0.4
@@ -51,7 +51,7 @@ def render(ctx: ComputeCtx) -> None:
         st.subheader("Comparatie Furnizori Ambalaje")
         pkgrows = []
         for sup in ["Packa A", "Packa B"]:
-            cp = {m: SUP_PKG[sup][m][i.q_idx] for m in ["plastic_case", "carton_case", "plastic_bags", "boxes"]}
+            cp = {m: SUP_PKG[sup][m][i.q_pack] for m in ["plastic_case", "carton_case", "plastic_bags", "boxes"]}
             tc = sum(ctx.mat_order[m] * cp[m] for m in cp)
             pkgrows.append({
                 "Furnizor":        sup,
@@ -62,7 +62,7 @@ def render(ctx: ComputeCtx) -> None:
                 "Cost Total (€)":  f"{tc:,.2f}",
                 "Ales":            "✅" if sup == ctx.pkg_sup else "",
             })
-        st.dataframe(pd.DataFrame(pkgrows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(pkgrows), width='stretch', hide_index=True)
         st.info(f"Furnizor selectat: **{ctx.pkg_sup}**")
 
     # ── Tabel MRP ─────────────────────────────────────────────────────────────
@@ -75,9 +75,9 @@ def render(ctx: ComputeCtx) -> None:
         exist = ctx.existing_rm[m]
         safe  = ctx.safety_qty[m]
         order = ctx.mat_order[m]
-        price = (SUP_MP[ctx.mp_sup][m][i.q_idx]
+        price = (SUP_MP[ctx.mp_sup][m][i.q_soap]
                  if m in ["soap_olive", "soap_lavender"]
-                 else SUP_PKG[ctx.pkg_sup][m][i.q_idx])
+                 else SUP_PKG[ctx.pkg_sup][m][i.q_pack])
         cost  = order * price
         tr    = _transport_cost(m, order)
         unit  = MAT_UNIT[m]
@@ -94,7 +94,7 @@ def render(ctx: ComputeCtx) -> None:
             "Cost Transp. (€)": f"{tr:,.2f}",
             "TOTAL (€)":        f"{cost + tr:,.2f}",
         })
-    st.dataframe(pd.DataFrame(ap_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(ap_rows), width='stretch', hide_index=True)
 
     sc1, sc2, sc3, sc4 = st.columns(4)
     sc1.metric("Cost MP de comandat",      f"€{ctx.mp_cost:,.2f}")
@@ -105,9 +105,9 @@ def render(ctx: ComputeCtx) -> None:
     if sum(ctx.existing_rm.values()) > 0:
         saved = sum(
             (ctx.mat_gross[m] + ctx.safety_qty[m]) *
-            (SUP_MP[ctx.mp_sup][m][i.q_idx]
+            (SUP_MP[ctx.mp_sup][m][i.q_soap]
              if m in ["soap_olive", "soap_lavender"]
-             else SUP_PKG[ctx.pkg_sup][m][i.q_idx])
+             else SUP_PKG[ctx.pkg_sup][m][i.q_pack])
             for m in MAT_KEYS
         ) - (ctx.mp_cost + ctx.pkg_cost)
         st.success(f"💰 Economie datorita stocului existent: ~€{max(0, saved):,.0f}")

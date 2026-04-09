@@ -215,7 +215,7 @@ def render(ctx: ComputeCtx) -> None:
 
     run_btn = st.button(
         "🚀  Ruleaza Solver — evalueaza toate 27 combinatii de calitate",
-        use_container_width=True,
+        width='stretch',
         key="btn_solver",
     )
 
@@ -288,7 +288,7 @@ def render(ctx: ComputeCtx) -> None:
                 "Profit Mat. (€)": f"€{qty * margin:,.0f}",
             })
     if qty_rows:
-        st.dataframe(pd.DataFrame(qty_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(qty_rows), width='stretch', hide_index=True)
 
     st.info(
         f"**Recomandare calitate:** Sapun **Q{best['q_soap']+1}**, "
@@ -314,7 +314,7 @@ def render(ctx: ComputeCtx) -> None:
             "Scor Calitate":          f"{r['q_score']:.0f}/100",
             "Unitati":                f"{r['total_units']:,}",
         })
-    st.dataframe(pd.DataFrame(tbl), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(tbl), width='stretch', hide_index=True)
 
     # ── Grafic comparativ ─────────────────────────────────────────────────────
     if len(results) >= 2:
@@ -339,7 +339,7 @@ def render(ctx: ComputeCtx) -> None:
             plot_bgcolor="rgba(0,0,0,0)",
             xaxis=dict(tickangle=-35),
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width='stretch')
 
     # ── Scatter: Calitate vs Profit ───────────────────────────────────────────
     if len(results) >= 3:
@@ -366,4 +366,4 @@ def render(ctx: ComputeCtx) -> None:
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
         )
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width='stretch')

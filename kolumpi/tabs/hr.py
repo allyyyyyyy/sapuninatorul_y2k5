@@ -55,7 +55,7 @@ def render(ctx: ComputeCtx) -> None:
         dept_costs[base["dept"]] = dept_costs.get(base["dept"], 0) + emp__
 
     st.subheader("Rezumat")
-    st.dataframe(pd.DataFrame(hr_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(hr_rows), width='stretch', hide_index=True)
 
     hh1, hh2 = st.columns(2)
     with hh1:
@@ -63,7 +63,7 @@ def render(ctx: ComputeCtx) -> None:
             {"Departament": d, "Cost (€)": f"€{v:,.2f}", "% Total": f"{v / ctx.hr_cost * 100:.1f}%"}
             for d, v in dept_costs.items()
         ])
-        st.dataframe(dept_df, use_container_width=True, hide_index=True)
+        st.dataframe(dept_df, width='stretch', hide_index=True)
         st.metric("Total Angajati",                ctx.total_emp)
         st.metric("Total Brut Salarii",            f"€{ctx.hr_brut:,}")
         st.metric("Cost Total Angajator (cu 50%)", f"€{ctx.hr_cost:,.2f}")
@@ -76,7 +76,7 @@ def render(ctx: ComputeCtx) -> None:
             title="Costuri HR / Departament", height=300,
             paper_bgcolor="rgba(0,0,0,0)", showlegend=False,
         )
-        st.plotly_chart(fig_hr, use_container_width=True)
+        st.plotly_chart(fig_hr, width='stretch')
 
     st.divider()
     st.subheader("Simulare Concedieri")

@@ -28,22 +28,29 @@ def render(ctx: ComputeCtx) -> None:
               ("⚠ Surplus" if ctx.est_cash_end_opt > ctx.cash_target_max else "🔴 Negativ"))
 
     st.divider()
+    q_str = f"Q{i.q_soap+1}soap/Q{i.q_cut+1}cut/Q{i.q_pack+1}pack"
+    def _terms_label(t):
+        return "cash" if t == 0 else f"card {t}L"
+    dist_str = " | ".join(
+        f"{d.get('name','?')} {d.get('pct',0)*100:.0f}% {_terms_label(d.get('terms',0))}"
+        for d in i.distributors
+    )
     dec_rows = [
         {
             "Categorie":   "🏭 Productie",
-            "Decizie":     f"Q{i.q_idx + 1} | Ctrl={i.ctrl}% | {sum(i.prod_qty.values()):,} buc",
+            "Decizie":     f"{q_str} | Ctrl={i.ctrl}% | {sum(i.prod_qty.values()):,} buc",
             "Justificare": f"Cutting {ctx.cut_util:.1f}% | Packaging {ctx.pack_util:.1f}%",
             "Status":      "✅" if 90 <= ctx.cut_util <= 100 and 90 <= ctx.pack_util <= 100 else "⚠",
         },
         {
             "Categorie":   "🛒 MP",
-            "Decizie":     f"{ctx.mp_sup} Q{i.q_idx + 1} | Comanda €{ctx.mp_cost:,.0f}",
+            "Decizie":     f"{ctx.mp_sup} | Comanda €{ctx.mp_cost:,.0f}",
             "Justificare": "Livrare imediata" if SUP_MP_DELIV.get(ctx.mp_sup, 1) == 1 else "60% acum+40% luna viit.",
             "Status":      "✅" if SUP_MP_DELIV.get(ctx.mp_sup, 1) == 1 else "⚠",
         },
         {
             "Categorie":   "📦 Ambalaje",
-            "Decizie":     f"{ctx.pkg_sup} Q{i.q_idx + 1} | Comanda €{ctx.pkg_cost:,.0f}",
+            "Decizie":     f"{ctx.pkg_sup} Q{i.q_pack+1} | Comanda €{ctx.pkg_cost:,.0f}",
             "Justificare": f"Transport: €{ctx.transport_total:,.0f}",
             "Status":      "✅",
         },
@@ -74,9 +81,21 @@ def render(ctx: ComputeCtx) -> None:
         },
         {
             "Categorie":   "🌟 Calitate",
-            "Decizie":     f"Scor {ctx.q_score:.0f}/100 | Q{i.q_idx + 1} + Ctrl {i.ctrl}%",
+            "Decizie":     f"Scor {ctx.q_score:.0f}/100 | {q_str} + Ctrl {i.ctrl}%",
             "Justificare": f"Sapun {ctx.eff_soap:.3f}kg/u | Cut {ctx.eff_cut_h:.3f}h/u | Pack {ctx.eff_pack_h:.3f}h/u",
             "Status":      "✅" if ctx.q_score >= 70 else "⚠",
+        },
+        {
+            "Categorie":   "📢 Distributie",
+            "Decizie":     dist_str if dist_str else "Neconfigurat",
+            "Justificare": f"Incasari pendinte: €{ctx.pending_receivables:,.0f} | Cash curent: €{ctx.cash_in_current:,.0f}",
+            "Status":      "✅" if i.distributors else "⚠",
+        },
+        {
+            "Categorie":   "📣 Promovare",
+            "Decizie":     f"€{ctx.promo_cost:,.0f}/luna",
+            "Justificare": f"{ctx.promo_cost / ctx.revenue * 100:.1f}% din revenue" if ctx.revenue > 0 else "—",
+            "Status":      "✅",
         },
         {
             "Categorie":   "💰 Cash Optim",
@@ -86,7 +105,7 @@ def render(ctx: ComputeCtx) -> None:
             "Status":      "✅" if ctx.est_cash_end_opt <= ctx.cash_target_max and ctx.est_cash_end_opt >= 0 else "⚠",
         },
     ]
-    st.dataframe(pd.DataFrame(dec_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(dec_rows), width='stretch', hide_index=True)
 
     st.divider()
     st.subheader("💡 Recomandari Automate")
@@ -110,7 +129,7 @@ def render(ctx: ComputeCtx) -> None:
         recs.append(f"🔴 Cash negativ €{ctx.est_cash_end_opt:,.0f}! Risc overdraft – analizeaza costurile sau amana plati.")
     if ctx.q_score >= 80:
         recs.append(f"🌟 Calitate excelenta ({ctx.q_score:.0f}/100). Valorificati prin pozitionare premium si marketing.")
-    if ctx.revenue > ctx.breakeven * 1.3:
+    if ctx.breakeven > 0 and ctx.revenue > ctx.breakeven * 1.3:
         recs.append(f"📈 Siguranta financiara buna ({(ctx.revenue / ctx.breakeven - 1) * 100:.0f}% peste BE). Puteti considera expansiunea.")
     if sum(ctx.existing_rm.values()) == 0:
         recs.append("📦 Stocuri initiale MP la zero. Introduceti cantitatile in bara laterala (Stocuri Initiale) pentru MRP precis.")
@@ -121,7 +140,7 @@ def render(ctx: ComputeCtx) -> None:
 
     st.divider()
     st.caption(
-        f"Generat: {i.luna} An1 | Q{i.q_idx + 1} | Ctrl={i.ctrl} "
+        f"Generat: {i.luna} An1 | {q_str} | Ctrl={i.ctrl} "
         f"| MP:{ctx.mp_sup} | Pkg:{ctx.pkg_sup} "
         f"| Ang:{ctx.total_emp} | Rev:€{ctx.revenue:,.0f} | Profit:€{ctx.net_profit:,.0f}"
     )

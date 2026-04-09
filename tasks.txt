@@ -1,0 +1,9 @@
+calitatea trebuie sa fie cat sa se vanda pe piata curenta
+nu trebuie sa ramana o cantitate mare de produse pe stoc. stocul actual trebuie sa fie suficient pentru o luna sau doua (30-40 de zile ar fi optim)
+fiecare tip de produs are nevoie de o marja a pretului, astfel incat sa se vanda (un minim, un medium si un max)
+se poate investi in promovare (generala sau pe un produs anume) intentia fiind de a obtine un rating cat mai bun
+canalul de distributie (unde este vandul produsul)
+modul si timpul de plata (cash / card, cash = instant, card = pe o perioada ce se poate intinde pana la 3 luni), in functie de acesti factori clientul este mai mult sau mai putin satisfacut, cuantificatorul fiind timpul de plata (timp mai mare = client mai satisfacut)
+PAS CHEIE!! exista doua tipuri de masini (de decupare, 3 la numar, si de ambalare, 4 la numar). fiecare masina poate functiona un anumit numar de ore pe luna (considerat un ranament de 100%). fiecare tip de produs are timpi de decupare si ambalare raportati la calitatea produsului. este de preferat ca intr o luna masinile sa dea un randament mai mare de 90%, dar mai mic de 100%. in functie de cererea de piata se va estima o cantitate de productie dorita pentru fiecare tip de produs, in functie de asta se va distribui utilizarea masinilor pentru a fi cat mai echitabila si eficienta. aceste requirementuri decid, de fapt, cantitatea reala de produs care va fi disponibil la finalul lunii
+in functie de cantitatile stabilite, trebuie procurata materia prima de la diferiti furnizor (cu risc mic, mediu sau ridicat, acest factor reprezentand un tradeoff intre plata esalonata si intarzierea livrarii)
+trebuie tinut cont flow ul capitalului, pentru a nu avea prea multi bani in contul bancar la finalul unei luni, acest fapt fiind considerat drept o ineficienta. e de preferat sa ramana in jur de 10000

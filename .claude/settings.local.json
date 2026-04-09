@@ -47,7 +47,10 @@
       "Bash(python3 -m py_compile kolumpi/sidebar.py)",
       "Bash(python3 -m py_compile kolumpi/tabs/productie.py)",
       "Bash(python3 -m py_compile kolumpi/tabs/hr.py)",
-      "Bash(python3 -m py_compile kolumpi/storage.py)"
+      "Bash(python3 -m py_compile kolumpi/storage.py)",
+      "Bash(ls:*)",
+      "Bash(python -c ':*)",
+      "Bash(python -c \"import ast; ast.parse\\(open\\('kolumpi/sidebar.py', encoding='utf-8'\\).read\\(\\)\\); print\\('OK'\\)\")"
     ]
   }
 }

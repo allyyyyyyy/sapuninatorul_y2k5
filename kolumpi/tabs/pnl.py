@@ -41,7 +41,7 @@ def render(ctx: ComputeCtx) -> None:
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         yaxis={"gridcolor": "rgba(128,128,128,0.2)"}, font={"size": 11},
     )
-    st.plotly_chart(fig_wf, use_container_width=True)
+    st.plotly_chart(fig_wf, width='stretch')
 
     # ── Tabel P&L + KPI ───────────────────────────────────────────────────────
     pl1, pl2 = st.columns([3, 2])
@@ -66,6 +66,7 @@ def render(ctx: ComputeCtx) -> None:
             {"Indicator": "  – Atelier fix+mentenanta",  "Euro": -(ctx.cw["fix"] + ctx.cw["mnt"] + ctx.pw["fix"] + ctx.pw["mnt"]), "% Rev": 0.0},
             {"Indicator": "  – Atelier variabil",        "Euro": -(ctx.cw["var"] + ctx.pw["var"]), "% Rev": pct(-(ctx.cw["var"] + ctx.pw["var"]))},
             {"Indicator": "  – HR (brut+50% contrib)",   "Euro": -ctx.hr_cost,         "% Rev": pct(-ctx.hr_cost)},
+            {"Indicator": "  – Promovare",               "Euro": -ctx.promo_cost,      "% Rev": pct(-ctx.promo_cost)},
             {"Indicator": "= EBITDA",                    "Euro": ctx.ebitda,           "% Rev": pct(ctx.ebitda)},
             {"Indicator": "  – Amortizare",              "Euro": -ctx.depr_total,      "% Rev": 0.0},
             {"Indicator": "= EBIT",                      "Euro": ctx.ebit,             "% Rev": pct(ctx.ebit)},
@@ -79,7 +80,7 @@ def render(ctx: ComputeCtx) -> None:
         pnl_df = pd.DataFrame(pnl_data)
         st.dataframe(
             pnl_df.style.map(_style_pct, subset=["% Rev"]).format({"Euro": "€{:,.2f}", "% Rev": "{:.1f}%"}),
-            use_container_width=True, hide_index=True,
+            width='stretch', hide_index=True,
         )
 
     with pl2:
@@ -105,18 +106,18 @@ def render(ctx: ComputeCtx) -> None:
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             showlegend=True, font={"size": 9},
         )
-        st.plotly_chart(fig_be, use_container_width=True)
+        st.plotly_chart(fig_be, width='stretch')
 
-        cost_lbl = ["MP", "Ambalaje", "Transp.", "Atelier Var", "Atelier Fix", "HR", "Amortizare", "Finantare"]
+        cost_lbl = ["MP", "Ambalaje", "Transp.", "Atelier Var", "Atelier Fix", "HR", "Promovare", "Amortizare", "Finantare"]
         cost_val = [
             ctx.mp_cost, ctx.pkg_cost, ctx.transport_total,
             ctx.cw["var"] + ctx.pw["var"],
             ctx.cw["fix"] + ctx.cw["mnt"] + ctx.pw["fix"] + ctx.pw["mnt"],
-            ctx.hr_cost, ctx.depr_total, ctx.int_exp,
+            ctx.hr_cost, ctx.promo_cost, ctx.depr_total, ctx.int_exp,
         ]
         fig_pie = go.Figure(go.Pie(labels=cost_lbl, values=cost_val, hole=0.4, textinfo="label+percent"))
         fig_pie.update_layout(
             height=280, paper_bgcolor="rgba(0,0,0,0)", showlegend=False,
             margin=dict(t=10, b=10, l=10, r=10),
         )
-        st.plotly_chart(fig_pie, use_container_width=True)
+        st.plotly_chart(fig_pie, width='stretch')

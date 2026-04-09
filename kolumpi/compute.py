@@ -20,6 +20,7 @@ from kolumpi.constants import (
     LOAN_PARAMS, HR_BASE,
 )
 from kolumpi.sidebar import SidebarInputs
+from kolumpi.history import compute_pending_receivables, compute_current_cash_inflow
 
 
 # ── Dataclass rezultat ────────────────────────────────────────────────────────
@@ -91,6 +92,13 @@ class ComputeCtx:
     int_exp:      float = 0.0
     od_int:       float = 0.0
     est_cash_end: float = 0.0
+
+    # Trezorerie reala (cash flow pe baza distribuitori + receivables)
+    pending_receivables: float = 0.0   # incasari din luni anterioare
+    cash_in_current:     float = 0.0   # incasari cash din luna curenta
+    cash_in_total:       float = 0.0   # total intrari cash
+    mp_cash_payment:     float = 0.0   # plata efectiva MP (ajustata livrare furnizor)
+    promo_cost:          float = 0.0   # buget promovare
 
     # Optimizare cash – transfer excedent → economii
     cash_target_max:      float = 5000.0  # tinta maxima cash sf. luna
@@ -165,8 +173,11 @@ def _workshop_cost(key: str, hours: float) -> Dict:
 
 # ── Motorul principal ─────────────────────────────────────────────────────────
 
-def run_compute(inputs: SidebarInputs) -> ComputeCtx:
+def run_compute(inputs: SidebarInputs, history: list = None) -> ComputeCtx:
     """Calculeaza toti indicatorii din inputs si session_state. Returneaza ComputeCtx."""
+    if history is None:
+        from kolumpi import storage
+        history = storage.get_all_history()
 
     ctx = ComputeCtx(inputs=inputs)
     q_soap = inputs.q_soap   # calitate sapun (material)
@@ -262,8 +273,11 @@ def run_compute(inputs: SidebarInputs) -> ComputeCtx:
     ctx.hr_cost   = ctx.hr_brut * (1 + PTAX) + ctx.hr_bonus
     ctx.total_emp = sum(st.session_state[f"hr_cnt_{k}"] for k in HR_BASE)
 
+    # ── Promovare ────────────────────────────────────────────────────────────
+    ctx.promo_cost = inputs.promo_budget
+
     # ── EBITDA / EBIT ─────────────────────────────────────────────────────────
-    ctx.ebitda = ctx.gross_margin - ctx.opex_ex_dep - ctx.hr_cost
+    ctx.ebitda = ctx.gross_margin - ctx.opex_ex_dep - ctx.hr_cost - ctx.promo_cost
     ctx.ebit   = ctx.ebitda - ctx.depr_total
 
     # ── Credit ────────────────────────────────────────────────────────────────
@@ -285,8 +299,28 @@ def run_compute(inputs: SidebarInputs) -> ComputeCtx:
     ctx.net_profit = ctx.ebt - ctx.income_tax
     ctx.net_pct    = ctx.net_profit / ctx.revenue * 100 if ctx.revenue > 0 else 0.0
 
-    # ── Cash final estimat ────────────────────────────────────────────────────
-    ctx.est_cash_end = ctx.bs_cash + ctx.ebitda + ctx.sav_income - ctx.int_exp - ctx.income_tax - ctx.loan_cap
+    # ── Trezorerie reala (cash flow pe baza distribuitori) ───────────────────
+    # Incasari: receivables din luni anterioare + portiunea cash a lunii curente
+    ctx.pending_receivables = compute_pending_receivables(history)
+    ctx.cash_in_current     = compute_current_cash_inflow(ctx.revenue, inputs.distributors)
+    ctx.cash_in_total       = ctx.pending_receivables + ctx.cash_in_current
+
+    # Plata MP: Fragan A = 100% acum, Fragan B = 60% acum (40% luna viitoare)
+    ctx.mp_cash_payment = ctx.mp_cost * SUP_MP_DELIV.get(ctx.mp_sup, 1.0)
+
+    # Cash final estimat (baza cash reala)
+    ctx.est_cash_end = (
+        ctx.bs_cash
+        + ctx.cash_in_total
+        + ctx.sav_income
+        - ctx.mp_cash_payment
+        - ctx.pkg_cost
+        - ctx.transport_total
+        - ctx.hr_cost          # brut + contributii angajator (platite lunar)
+        - ctx.promo_cost
+        - LOAN_PARAMS["payment"]
+        - ctx.income_tax
+    )
 
     # ── Optimizare cash – excedent → economii ────────────────────────────────
     # Daca cash_end depaseste tinta (implicit €5,000), surplusul se transfera in
@@ -299,7 +333,7 @@ def run_compute(inputs: SidebarInputs) -> ComputeCtx:
     # ── Break-even ────────────────────────────────────────────────────────────
     ctx.fixed_tot = (ctx.cw["fix"] + ctx.cw["mnt"] + ctx.cw["dep"] +
                      ctx.pw["fix"] + ctx.pw["mnt"] + ctx.pw["dep"] +
-                     ctx.hr_cost + ctx.int_exp)
+                     ctx.hr_cost + ctx.int_exp + ctx.promo_cost)
     ctx.var_tot   = ctx.mp_cost + ctx.pkg_cost + ctx.transport_total + ctx.cw["var"] + ctx.pw["var"]
     ctx.var_ratio = ctx.var_tot / ctx.revenue if ctx.revenue > 0 else 0.0
     ctx.cm_ratio  = 1 - ctx.var_ratio
